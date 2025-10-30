@@ -20,6 +20,13 @@ export default function WorkoutDetailModal({ workout, onClose, onSave }: Props) 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  useEffect(() => {
+    document.body.classList.add("modal-open");
+    return () => {
+      document.body.classList.remove("modal-open");
+    };
+  }, []);
+
   if (!local) return null;
 
   function toggleDone(exId: string) {

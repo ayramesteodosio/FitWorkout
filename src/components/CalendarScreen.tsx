@@ -4,7 +4,23 @@ import type { Workout } from "../utils/storage";
 
 export default function CalendarScreen() {
   const [workouts, setWorkouts] = useState<Workout[]>([]);
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().slice(0, 10));
+
+  function pad(n: number) {
+    return String(n).padStart(2, "0");
+  }
+
+  function formatLocalDate(d: Date) {
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  function parseISOToLocal(s: string) {
+    // s expected as YYYY-MM-DD
+    const parts = s.split("-").map((p) => parseInt(p, 10));
+    if (parts.length !== 3) return new Date(s);
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+
+  const [selectedDate, setSelectedDate] = useState(formatLocalDate(new Date()));
 
   useEffect(() => {
     setWorkouts(storage.getWorkouts());
@@ -30,13 +46,15 @@ export default function CalendarScreen() {
   const weekdayKeys = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
   function isoToWeekdayKey(isoDate: string) {
-    // interpret as local date by adding midnight
-    const d = new Date(isoDate + "T00:00:00");
+    const d = parseISOToLocal(isoDate);
     return weekdayKeys[d.getDay()];
   }
 
   const selectedWorkouts = workouts.filter((w) => {
-    if (w.date && w.date.slice(0, 10) === selectedDate) return true;
+    if (w.date) {
+      const local = formatLocalDate(new Date(w.date));
+      if (local === selectedDate) return true;
+    }
     const key = isoToWeekdayKey(selectedDate);
     if (w.days && w.days.includes(key)) return true;
     return false;
@@ -47,9 +65,9 @@ export default function CalendarScreen() {
     const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     const key = isoToWeekdayKey(dateStr);
     const hasWorkout = workouts.some(
-      (w) => (w.date && w.date.slice(0, 10) === dateStr) || (w.days && w.days.includes(key))
+      (w) => (w.date && formatLocalDate(new Date(w.date)) === dateStr) || (w.days && w.days.includes(key))
     );
-    const isToday = dateStr === new Date().toISOString().slice(0, 10);
+    const isToday = dateStr === formatLocalDate(new Date());
     const isSelected = dateStr === selectedDate;
 
     return `calendar-day ${hasWorkout ? "has-workout" : ""} ${isToday ? "today" : ""} ${isSelected ? "selected" : ""}`;
